@@ -1,18 +1,18 @@
 ---
-name: delegate
-description: 会話で決まった作業を Issue にし、Issue を自動実装するルーティンに引き渡す。/delegate <作業内容> で使用。
+name: cc-autopr
+description: 会話で決まった作業を Issue にし、Issue を自動実装するルーティンに引き渡す。/cc-autopr <作業内容> で使用。
 allowed-tools: Read, Write, Grep, Glob, Bash, RemoteTrigger
 user-invocable: true
 ---
 
-# Delegate Skill
+# cc-autopr Skill
 
-会話で決まった作業を、それだけ読めば着手できる Issue にまとめ、`claude-ready` ラベルを付けて作成します。Issue は、`claude-ready` の付いた Issue を実装して PR を作るルーティン（`/schedule` で作成したもの）が処理します。
+会話で決まった作業を、それだけ読めば着手できる Issue にまとめ、`cc-autopr:ready` ラベルを付けて作成します。Issue は、`cc-autopr:ready` の付いた Issue を実装して PR を作るルーティン（`/schedule` で作成したもの）が処理します。
 
 ## 入力
 
 ユーザーから以下のいずれかで指定される：
-- 作業内容（例: `/delegate tmux のキーバインドを追加`）
+- 作業内容（例: `/cc-autopr tmux のキーバインドを追加`）
 - 「これ別でやっといて」など、直前までの会話で決まった作業を指す依頼
 
 ## 実行フロー
@@ -24,6 +24,8 @@ gh repo view --json nameWithOwner --jq .nameWithOwner
 - 作業内容が別のリポジトリに関するものなら、Issue を作る前にユーザーに確認する
 
 ### 2. Issue 本文の作成
+仕様の判断が要る点（条件・表示・並び順など、ユーザーが決めること）があれば、本文を書く前にユーザーに質問してターンを終える。答えを反映してから本文を書く。
+
 会話の内容と、必要ならコードを読んで、以下の構成で書く（**簡潔に、要点のみ**）：
 
 ```markdown
@@ -51,23 +53,24 @@ gh repo view --json nameWithOwner --jq .nameWithOwner
 タイトルと本文をユーザーに見せて承認をもらう。承認をもらうまで Issue を作成しない。
 
 ### 4. Issue の作成
-1. `claude-ready` ラベルの有無を確認する（ラベルがなければ、作成してよいかユーザーに確認する）
+1. `cc-autopr:ready` ラベルの有無を確認する（ラベルがなければ、作成してよいかユーザーに確認する）
    ```bash
-   gh label list --search claude-ready --json name --jq '.[].name'
+   gh label list --search cc-autopr:ready --json name --jq '.[].name'
    ```
-2. `echo "$TMPDIR"` で実際のパスを確認し、そのパスの `delegate_issue_<リポジトリ名>.md` に Write で本文を書き出す。Read で中身を確認してから作成する
+2. `echo "$TMPDIR"` で実際のパスを確認し、そのパスの `cc-autopr_issue_<リポジトリ名>.md` に Write で本文を書き出す。Read で中身を確認してから作成する
    ```bash
-   gh issue create --title "<タイトル>" --body-file "<確認したパス>/delegate_issue_<リポジトリ名>.md" --label claude-ready
+   gh issue create --title "<タイトル>" --body-file "<確認したパス>/cc-autopr_issue_<リポジトリ名>.md" --label cc-autopr:ready
    ```
 3. 作成した Issue の URL をユーザーに報告する
 
 ### 5. ルーティンの即時実行（ユーザーが「今すぐ」と言った場合のみ）
-1. `RemoteTrigger` の `list` で、プロンプトに `claude-ready` と対象リポジトリ名を含むルーティンを探す（ID は決め打ちしない）
+1. `RemoteTrigger` の `list` で、プロンプトに `cc-autopr:ready` と対象リポジトリ名を含むルーティンを探す（ID は決め打ちしない）
 2. 見つかったら、名前と次回実行時刻をユーザーに伝えたうえで `run` で実行する。結果の claude.ai の URL を報告する
 3. 見つからない、または複数見つかった場合は実行せず、その旨を報告する
 
 ## 重要ルール
 
+- **疑問点は Issue を作る前に解消する**: 未決事項・確認事項を本文に書いて済ませない
 - **承認前に Issue を作らない**: 本文は必ずユーザーに見せてから作成する
 - **Issue だけで完結させる**: 「会話のとおり」「上記の件」など、会話を前提にした書き方をしない
 - **秘密情報を書かない**: トークン・パスワード・個人の絶対パスを本文に入れない

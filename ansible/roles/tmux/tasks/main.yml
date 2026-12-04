@@ -1,11 +1,4 @@
 ---
-- name: brew install
-  community.general.homebrew:
-    name: "{{ tmux_brew_pkg }}"
-    state: latest
-    update_homebrew: yes
-  when: ansible_facts['distribution'] == 'MacOSX' 
-
 - name: 必要なものをインストール
   ansible.builtin.apt:
     pkg: "{{ tmux_apt_pkg }}"
@@ -21,33 +14,36 @@
     version: "{{ tmux_version }}"
     update: yes
     force: yes
+  register: tmux_git_result
 
-- name: execute autogen
-  ansible.builtin.shell: sh ./autogen.sh
-  args:
-    chdir: "/usr/local/src/tmux"
+- name: check tmux binary
+  ansible.builtin.stat:
+    path: "/usr/local/bin/tmux"
+  register: tmux_binary
 
-- name: execute configure
-  ansible.builtin.shell: ./configure --disable-utf8proc
-  args:
-    chdir: "/usr/local/src/tmux"
-  when: ansible_facts['distribution'] == 'MacOSX' 
+# ソースに変更があったとき、または未インストールのときだけビルドする
+- name: build tmux
+  block:
+    - name: execute autogen
+      ansible.builtin.shell: sh ./autogen.sh
+      args:
+        chdir: "/usr/local/src/tmux"
 
-- name: execute configure
-  ansible.builtin.shell: ./configure
-  args:
-    chdir: "/usr/local/src/tmux"
-  when: ansible_facts['distribution'] != 'MacOSX' 
+    - name: execute configure
+      ansible.builtin.shell: "./configure{{ ' --disable-utf8proc' if ansible_facts['distribution'] == 'MacOSX' else '' }}"
+      args:
+        chdir: "/usr/local/src/tmux"
 
-- name: make tmux
-  community.general.make:
-    chdir: "/usr/local/src/tmux"
+    - name: make tmux
+      community.general.make:
+        chdir: "/usr/local/src/tmux"
 
-- name: make install tmux
-  community.general.make:
-    chdir: "/usr/local/src/tmux"
-    target: install
-  become: yes
+    - name: make install tmux
+      community.general.make:
+        chdir: "/usr/local/src/tmux"
+        target: install
+      become: yes
+  when: tmux_git_result is changed or not tmux_binary.stat.exists
 
 - name: download tmux plugin manager
   ansible.builtin.git:

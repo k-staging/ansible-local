@@ -78,7 +78,7 @@ run_ansible() {
 
     # binファイルへのシンボリックリンクを作成
     UV_PYTHON_BIN_DIR=\$(dirname "\${UV_PYTHON_PATH}")
-    for cmd in ansible ansible-playbook ansible-galaxy pylsp sqlformat ruff; do
+    for cmd in ansible ansible-playbook ansible-galaxy ansible-lint pylsp sqlformat ruff; do
         if [ -f "\${UV_PYTHON_BIN_DIR}/\${cmd}" ]; then
             ln -sf "\${UV_PYTHON_BIN_DIR}/\${cmd}" ~/.local/bin/\${cmd}
         fi

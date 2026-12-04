@@ -12,14 +12,7 @@ claudecode_dir:
   - "~/.claude/agents"
   - "~/.claude/rules"
   - "~/.claude/hooks"
-  - "~/.claude/skills/backend-dev"
-  - "~/.claude/skills/infra-quick-check"
-  - "~/.claude/skills/sql-helper"
-  - "~/.claude/skills/pr-review"
-  - "~/.claude/skills/investigate"
-  - "~/.claude/skills/data-analysis"
-  - "~/.claude/skills/gcp-verify"
-  - "~/.claude/skills/delegate"
+  - "~/.claude/skills"
 
 # git fetch throttle: directories to scan for git repos (space-separated)
 claudecode_git_fetch_dirs: "{{ ansible_facts['env']['HOME'] }}/src"
@@ -33,6 +26,9 @@ claudecode_config_review_budget_usd: 5
 # https://github.com/anthropics/claude-plugins-official
 claude_code_plugins:
   - claude-md-management
+  - hookify
+  - claude-code-setup
+  - security-guidance
 
 # Custom LSP plugins (via custom-lsp marketplace)
 # claude-plugins-official の LSP プラグインは .lsp.json 未同梱のため使用しない

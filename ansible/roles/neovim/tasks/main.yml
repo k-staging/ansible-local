@@ -7,23 +7,15 @@
   with_items:
     - "{{ neovim_dir }}"
 
-- name: install neovim (mac)
-  block:
-    - name: download neovim (mac)
-      ansible.builtin.unarchive:
-        src: "https://github.com/neovim/neovim/releases/download/v{{ neovim_version }}/nvim-macos-arm64.tar.gz"
-        dest: "/usr/local/src/nvim/"
-        remote_src: true
-        extra_opts: ["--strip-components=1"]
-  when: ansible_facts['distribution'] == 'MacOSX' 
-
-- name: download neovim (linux)
+- name: download neovim
   ansible.builtin.unarchive:
-    src: "https://github.com/neovim/neovim/releases/download/v{{ neovim_version }}/nvim-linux-x86_64.tar.gz"
+    src: "https://github.com/neovim/neovim/releases/download/v{{ neovim_version }}/nvim-{{ neovim_platform }}.tar.gz"
     dest: "/usr/local/src/nvim/"
     remote_src: true
     extra_opts: ["--strip-components=1"]
-  when: ansible_facts['distribution'] == 'Ubuntu' 
+  vars:
+    neovim_platform: "{{ 'macos-arm64' if ansible_facts['distribution'] == 'MacOSX' else 'linux-x86_64' }}"
+  when: ansible_facts['distribution'] in ['MacOSX', 'Ubuntu']
 
 - name: create neovim symlink
   ansible.builtin.file:
@@ -52,47 +44,23 @@
     dest: "~/.local/share/nvim/common.sql"
     mode: 0644
 
-# TODO: 全マシンへの適用完了後に削除する（fern → oil.nvim + neo-tree.nvim 移行）
-- name: remove old fern plugins
+- name: remove old plugins
   ansible.builtin.file:
     path: "{{ neovim_plugin_path }}/{{ item }}"
     state: absent
   loop:
+    # TODO: 全マシンへの適用完了後に削除する（fern → oil.nvim + neo-tree.nvim 移行）
     - "fern.vim"
     - "fern-git-status.vim"
-
-# TODO: 全マシンへの適用完了後に削除する（gruvbox → tokyonight 移行）
-- name: remove old color scheme plugins
-  ansible.builtin.file:
-    path: "{{ neovim_plugin_path }}/{{ item }}"
-    state: absent
-  loop:
+    # TODO: 全マシンへの適用完了後に削除する（gruvbox → tokyonight 移行）
     - "gruvbox"
-
-# TODO: 全マシンへの適用完了後に削除する（fzf-preview.vim → fzf-lua 移行）
-- name: remove old fzf-preview plugin
-  ansible.builtin.file:
-    path: "{{ neovim_plugin_path }}/fzf-preview.vim"
-    state: absent
-
-# TODO: 全マシンへの適用完了後に削除する（claude-code.nvim → tmux 直接起動に移行）
-- name: remove old claude-code plugin
-  ansible.builtin.file:
-    path: "{{ neovim_plugin_path }}/claude-code.nvim"
-    state: absent
-
-# TODO: 全マシンへの適用完了後に削除する（codex 廃止）
-- name: remove old codex plugin
-  ansible.builtin.file:
-    path: "{{ neovim_plugin_path }}/codex.nvim"
-    state: absent
-
-# TODO: 全マシンへの適用完了後に削除する（未使用プラグインの整理）
-- name: remove unused plugins
-  ansible.builtin.file:
-    path: "{{ neovim_plugin_path }}/{{ item }}"
-    state: absent
-  loop:
+    # TODO: 全マシンへの適用完了後に削除する（fzf-preview.vim → fzf-lua 移行）
+    - "fzf-preview.vim"
+    # TODO: 全マシンへの適用完了後に削除する（claude-code.nvim → tmux 直接起動に移行）
+    - "claude-code.nvim"
+    # TODO: 全マシンへの適用完了後に削除する（codex 廃止）
+    - "codex.nvim"
+    # TODO: 全マシンへの適用完了後に削除する（未使用プラグインの整理）
     - "LuaSnip"
     - "cmp_luasnip"
     - "nvim-snippy"
@@ -139,150 +107,84 @@
     chdir: "{{ neovim_plugin_path }}/fzf"
     creates: "{{ ansible_facts['env']['HOME'] }}/.fzf.bash"
 
-- name: install oxker (mac)
+- name: install oxker
   block:
-    - name: download oxker binary (mac)
+    - name: download oxker
       ansible.builtin.get_url:
-        url: "https://github.com/mrjackwills/oxker/releases/download/v{{ oxker_version }}/oxker_apple_darwin_aarch64.tar.gz"
-        dest: "/tmp/oxker_apple_darwin_aarch64.tar.gz"
+        url: "https://github.com/mrjackwills/oxker/releases/download/v{{ oxker_version }}/{{ oxker_archive }}"
+        dest: "/tmp/{{ oxker_archive }}"
         mode: 0644
         force: true
 
-    - name: extract oxker (mac)
+    - name: extract oxker
       ansible.builtin.unarchive:
-        src: "/tmp/oxker_apple_darwin_aarch64.tar.gz"
+        src: "/tmp/{{ oxker_archive }}"
         dest: "/tmp/"
         remote_src: true
 
-    - name: install oxker binary (mac)
+    - name: install oxker binary
       ansible.builtin.copy:
         src: "/tmp/oxker"
         dest: "/usr/local/bin/oxker"
         mode: 0755
         remote_src: true
       become: true
-  when: ansible_facts['distribution'] == 'MacOSX'
+  vars:
+    oxker_archive: "oxker_{{ 'apple_darwin_aarch64' if ansible_facts['distribution'] == 'MacOSX' else 'linux_x86_64' }}.tar.gz"
+  when: ansible_facts['distribution'] in ['MacOSX', 'Ubuntu']
 
-- name: install oxker (linux)
+- name: install lazygit
   block:
-    - name: download oxker binary (linux)
+    - name: download lazygit
       ansible.builtin.get_url:
-        url: "https://github.com/mrjackwills/oxker/releases/download/v{{ oxker_version }}/oxker_linux_x86_64.tar.gz"
-        dest: "/tmp/oxker_linux_x86_64.tar.gz"
+        url: "https://github.com/jesseduffield/lazygit/releases/download/v{{ lazygit_version }}/{{ lazygit_archive }}"
+        dest: "/tmp/{{ lazygit_archive }}"
         mode: 0644
         force: true
 
-    - name: extract oxker (linux)
+    - name: extract lazygit
       ansible.builtin.unarchive:
-        src: "/tmp/oxker_linux_x86_64.tar.gz"
+        src: "/tmp/{{ lazygit_archive }}"
         dest: "/tmp/"
         remote_src: true
 
-    - name: install oxker binary (linux)
-      ansible.builtin.copy:
-        src: "/tmp/oxker"
-        dest: "/usr/local/bin/oxker"
-        mode: 0755
-        remote_src: true
-      become: true
-  when: ansible_facts['distribution'] == 'Ubuntu'
-
-- name: install lazygit (mac)
-  block:
-    - name: download lazygit binary (mac)
-      ansible.builtin.get_url:
-        url: "https://github.com/jesseduffield/lazygit/releases/download/v{{ lazygit_version }}/lazygit_{{ lazygit_version }}_darwin_arm64.tar.gz"
-        dest: "/tmp/lazygit_Darwin_arm64.tar.gz"
-        mode: 0644
-        force: true
-
-    - name: extract lazygit (mac)
-      ansible.builtin.unarchive:
-        src: "/tmp/lazygit_Darwin_arm64.tar.gz"
-        dest: "/tmp/"
-        remote_src: true
-
-    - name: install lazygit binary (mac)
+    - name: install lazygit binary
       ansible.builtin.copy:
         src: "/tmp/lazygit"
         dest: "/usr/local/bin/lazygit"
         mode: 0755
         remote_src: true
       become: true
-  when: ansible_facts['distribution'] == 'MacOSX'
-
-- name: install lazygit (linux)
-  block:
-    - name: download lazygit binary (linux)
-      ansible.builtin.get_url:
-        url: "https://github.com/jesseduffield/lazygit/releases/download/v{{ lazygit_version }}/lazygit_{{ lazygit_version }}_linux_x86_64.tar.gz"
-        dest: "/tmp/lazygit_Linux_x86_64.tar.gz"
-        mode: 0644
-        force: true
-
-    - name: extract lazygit (linux)
-      ansible.builtin.unarchive:
-        src: "/tmp/lazygit_Linux_x86_64.tar.gz"
-        dest: "/tmp/"
-        remote_src: true
-
-    - name: install lazygit binary (linux)
-      ansible.builtin.copy:
-        src: "/tmp/lazygit"
-        dest: "/usr/local/bin/lazygit"
-        mode: 0755
-        remote_src: true
-      become: true
-  when: ansible_facts['distribution'] == 'Ubuntu'
+  vars:
+    lazygit_archive: "lazygit_{{ lazygit_version }}_{{ 'darwin_arm64' if ansible_facts['distribution'] == 'MacOSX' else 'linux_x86_64' }}.tar.gz"
+  when: ansible_facts['distribution'] in ['MacOSX', 'Ubuntu']
 
 # nvim-treesitter (main ブランチ) はパーサーのビルドに tree-sitter CLI が必要
-- name: install tree-sitter cli (mac)
+- name: install tree-sitter cli
   block:
-    - name: download tree-sitter cli (mac)
+    - name: download tree-sitter cli
       ansible.builtin.get_url:
-        url: "https://github.com/tree-sitter/tree-sitter/releases/download/v{{ tree_sitter_cli_version }}/tree-sitter-cli-macos-arm64.zip"
-        dest: "/tmp/tree-sitter-cli-macos-arm64.zip"
+        url: "https://github.com/tree-sitter/tree-sitter/releases/download/v{{ tree_sitter_cli_version }}/{{ tree_sitter_cli_archive }}"
+        dest: "/tmp/{{ tree_sitter_cli_archive }}"
         mode: 0644
         force: true
 
-    - name: extract tree-sitter cli (mac)
+    - name: extract tree-sitter cli
       ansible.builtin.unarchive:
-        src: "/tmp/tree-sitter-cli-macos-arm64.zip"
+        src: "/tmp/{{ tree_sitter_cli_archive }}"
         dest: "/tmp/"
         remote_src: true
 
-    - name: install tree-sitter cli binary (mac)
+    - name: install tree-sitter cli binary
       ansible.builtin.copy:
         src: "/tmp/tree-sitter"
         dest: "/usr/local/bin/tree-sitter"
         mode: 0755
         remote_src: true
       become: true
-  when: ansible_facts['distribution'] == 'MacOSX'
-
-- name: install tree-sitter cli (linux)
-  block:
-    - name: download tree-sitter cli (linux)
-      ansible.builtin.get_url:
-        url: "https://github.com/tree-sitter/tree-sitter/releases/download/v{{ tree_sitter_cli_version }}/tree-sitter-cli-linux-x64.zip"
-        dest: "/tmp/tree-sitter-cli-linux-x64.zip"
-        mode: 0644
-        force: true
-
-    - name: extract tree-sitter cli (linux)
-      ansible.builtin.unarchive:
-        src: "/tmp/tree-sitter-cli-linux-x64.zip"
-        dest: "/tmp/"
-        remote_src: true
-
-    - name: install tree-sitter cli binary (linux)
-      ansible.builtin.copy:
-        src: "/tmp/tree-sitter"
-        dest: "/usr/local/bin/tree-sitter"
-        mode: 0755
-        remote_src: true
-      become: true
-  when: ansible_facts['distribution'] == 'Ubuntu'
+  vars:
+    tree_sitter_cli_archive: "tree-sitter-cli-{{ 'macos-arm64' if ansible_facts['distribution'] == 'MacOSX' else 'linux-x64' }}.zip"
+  when: ansible_facts['distribution'] in ['MacOSX', 'Ubuntu']
 
 # nvim-treesitter はプラグインとパーサーのバージョンを揃える必要があるため、インストール後に毎回 update する
 # install / update は変更がなければ何もしない。失敗しても終了コードが 0 のため stderr でも判定する

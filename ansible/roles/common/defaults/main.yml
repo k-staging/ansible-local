@@ -17,10 +17,12 @@ common_apt_pkg:
   - language-pack-ja-base
   - libmysqlclient-dev
   - libnotify-bin
+  - libsox-fmt-pulse
   - mysql-client
   - postgresql-client
   - redis-tools
   - socat
+  - sox
   - whois
   - zip
   - zstd

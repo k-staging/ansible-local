@@ -1,12 +1,8 @@
 ---
-- name: check if mise is already installed
-  ansible.builtin.stat:
-    path: "{{ mise_bin }}"
-  register: mise_installed
-
 - name: install mise
   ansible.builtin.shell: "curl -fsSL https://mise.run | sh"
-  when: not mise_installed.stat.exists
+  args:
+    creates: "{{ mise_bin }}"
 
 - name: ensure mise config directory exists
   ansible.builtin.file:

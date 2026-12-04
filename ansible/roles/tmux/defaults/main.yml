@@ -7,8 +7,6 @@ tmux_apt_pkg:
   - pkg-config
   - libevent-dev
   - libncurses5-dev
-tmux_brew_pkg:
-  - automake
 tmux_main_dir: "~/"
 # tmux セッション起動時に開く window を定義する
 # - dir: tmux の -c で指定する作業ディレクトリ（必須）

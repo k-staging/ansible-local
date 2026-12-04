@@ -11,7 +11,6 @@ command -v claude >/dev/null 2>&1 || exit 0
 REPORT_DIR="$HOME/.claude/config-reviews"
 PROMPT_FILE="$HOME/.claude/hooks/config-review-prompt.md"
 SAFETY_PROMPT_FILE="$HOME/.claude/hooks/config-review-safety-prompt.md"
-DENYLIST_FILE="$HOME/.config/public-safety-check/denylist"
 STAMP_FILE="$REPORT_DIR/.last-run"
 NOTIFIED_FILE="$REPORT_DIR/.notified"
 FAILED_FILE="$REPORT_DIR/.failed"
@@ -105,10 +104,6 @@ safety_grep() {
     name=$(git config user.name 2>/dev/null || true)
     if [ -n "$name" ] && grep -qiF -- "$name" "$file"; then
         log "safety: git のユーザー名を検出"; ng=1
-    fi
-    # 空行があると全行に一致するため、空行を除いてから使う
-    if [ -s "$DENYLIST_FILE" ] && grep -v '^[[:space:]]*$' "$DENYLIST_FILE" | grep -qiF -f - "$file"; then
-        log "safety: 単語リストの語を検出"; ng=1
     fi
     return "$ng"
 }

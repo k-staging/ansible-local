@@ -185,11 +185,11 @@ if bufferline_ok then
       mode = "tabs",  -- タブモード（バッファではなくタブを表示）
       themable = true,
       numbers = "none",
-      close_command = "bdelete! %d",
       indicator = {
         style = 'underline',
       },
       modified_icon = '●',
+      buffer_close_icon = '×',
       close_icon = '×',
       left_trunc_marker = '',
       right_trunc_marker = '',
@@ -198,7 +198,7 @@ if bufferline_ok then
       tab_size = 18,
       diagnostics = false,
       show_buffer_icons = true,
-      show_buffer_close_icons = false,
+      show_buffer_close_icons = true,
       show_close_icon = false,
       show_tab_indicators = true,
       separator_style = "thin",
@@ -507,6 +507,18 @@ if neotree_ok then
       },
     },
     default_component_configs = {
+      -- Nerd Font がなくても表示できるよう ASCII にする
+      indent = {
+        expander_collapsed = ">",
+        expander_expanded  = "v",
+      },
+      icon = {
+        folder_closed     = "+",
+        folder_open       = "-",
+        folder_empty      = "o",
+        folder_empty_open = "o",
+        selected          = "*",
+      },
       git_status = {
         symbols = {
           added     = "+",

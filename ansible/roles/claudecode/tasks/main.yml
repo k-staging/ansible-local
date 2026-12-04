@@ -64,29 +64,26 @@
 # ============================================
 # Claude Code Hooks
 # ============================================
-- name: copy git-fetch-throttle hook script
+- name: copy Claude Code hook files
   ansible.builtin.copy:
-    src: "hooks/git-fetch-throttle.sh"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/hooks/git-fetch-throttle.sh"
-    mode: 0755
-
-- name: copy config-review hook script
-  ansible.builtin.copy:
-    src: "hooks/config-review.sh"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/hooks/config-review.sh"
-    mode: 0755
-
-- name: copy config-review prompt
-  ansible.builtin.copy:
-    src: "hooks/config-review-prompt.md"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/hooks/config-review-prompt.md"
-    mode: 0644
-
-- name: copy config-review safety prompt
-  ansible.builtin.copy:
-    src: "hooks/config-review-safety-prompt.md"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/hooks/config-review-safety-prompt.md"
-    mode: 0644
+    src: "hooks/{{ item.name }}"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/hooks/{{ item.name }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - name: git-fetch-throttle.sh
+      mode: "0755"
+    - name: bash-command-guard.sh
+      mode: "0755"
+    - name: shellcheck-on-edit.sh
+      mode: "0755"
+    - name: config-review.sh
+      mode: "0755"
+    - name: prune-merged-worktrees.sh
+      mode: "0755"
+    - name: config-review-prompt.md
+      mode: "0644"
+    - name: config-review-safety-prompt.md
+      mode: "0644"
 
 # 設定見直しの PR を作るリポジトリ。worktree から実行しても、本体の checkout を指すようにする
 - name: resolve config-review repository
@@ -105,35 +102,22 @@
 # ============================================
 # Claude Code Rules
 # ============================================
+# files/claude-rules/ 配下をすべて配置する（ファイルを置けば一覧の更新は不要）
 - name: copy Claude rules files
   ansible.builtin.copy:
-    src: "claude-rules/{{ item }}"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/rules/{{ item }}"
+    src: "claude-rules/"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/rules/"
     mode: 0644
-  loop:
-    - ansible.md
-    - ruby-python.md
-    - infra-config.md
 
 # ============================================
 # Claude Code Agents
 # ============================================
+# files/claude-agents/ 配下をすべて配置する（ファイルを置けば一覧の更新は不要）
 - name: copy Claude subagent files
   ansible.builtin.copy:
-    src: "claude-agents/{{ item }}"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/agents/{{ item }}"
+    src: "claude-agents/"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/agents/"
     mode: 0644
-  loop:
-    - infra-reviewer.md
-    - rails-test-guardian.md
-    - rails-security-auditor.md
-    - rails-performance-optimizer.md
-    - rails-db-migration-reviewer.md
-    - rails-code-reviewer.md
-    - go-code-reviewer.md
-    - python-code-reviewer.md
-    - shell-script-reviewer.md
-    - regression-checker.md
 
 # ansible-validator は infra-reviewer に統合した。workflow-guardian はほぼ PASS しか返さず、docs-updater は呼ばれていないため削除する
 - name: remove obsolete Claude subagent files
@@ -148,19 +132,20 @@
 # ============================================
 # Claude Code Skills
 # ============================================
+# files/claude-skills/ 配下をスキルのディレクトリごと配置する（ディレクトリを置けば一覧の更新は不要）
 - name: copy Claude skill files
   ansible.builtin.copy:
-    src: "claude-skills/{{ item }}/SKILL.md"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/skills/{{ item }}/SKILL.md"
+    src: "claude-skills/"
+    dest: "{{ ansible_facts['env']['HOME'] }}/.claude/skills/"
     mode: 0644
+    directory_mode: 0755
+
+# delegate は他のリポジトリのスキルと名前がかぶらないよう cc-autopr に改名したため削除する
+- name: remove obsolete Claude skill directories
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.claude/skills/{{ item }}"
+    state: absent
   loop:
-    - backend-dev
-    - infra-quick-check
-    - sql-helper
-    - pr-review
-    - investigate
-    - data-analysis
-    - gcp-verify
     - delegate
 
 # ============================================
@@ -185,13 +170,21 @@
         dest: "/tmp/mcpServers.json"
         mode: 0644
 
+    # mcpServers に差分があるときだけ書き換える
     - name: update ~/.claude.json with mcpServers
       ansible.builtin.shell: |
+        if jq -e --argjson newMcpServers "$(cat /tmp/mcpServers.json)" \
+          '.mcpServers == $newMcpServers' \
+          {{ ansible_facts['env']['HOME'] }}/.claude.json > /dev/null; then
+          exit 0
+        fi
         jq '.mcpServers = $newMcpServers' \
           --argjson newMcpServers "$(cat /tmp/mcpServers.json)" \
           {{ ansible_facts['env']['HOME'] }}/.claude.json > /tmp/claude.json.tmp && \
-        mv /tmp/claude.json.tmp {{ ansible_facts['env']['HOME'] }}/.claude.json
-      changed_when: true
+        mv /tmp/claude.json.tmp {{ ansible_facts['env']['HOME'] }}/.claude.json && \
+        echo updated
+      register: mcp_servers_update_result
+      changed_when: mcp_servers_update_result.stdout == 'updated'
 
     - name: remove temporary mcpServers.json
       ansible.builtin.file:
@@ -234,22 +227,13 @@
   when: claude_plugin_check.rc == 0
 
 # Custom LSP plugins via local marketplace
-- name: create custom-lsp marketplace directory structure
+- name: create custom-lsp marketplace directory
   ansible.builtin.file:
-    path: "{{ ansible_facts['env']['HOME'] }}/.claude/plugins/custom-marketplace/{{ item }}"
+    path: "{{ ansible_facts['env']['HOME'] }}/.claude/plugins/custom-marketplace/.claude-plugin"
     state: directory
     mode: 0755
-  loop:
-    - ".claude-plugin"
-    - "plugins"
 
-- name: create custom LSP plugin source directories (root)
-  ansible.builtin.file:
-    path: "{{ ansible_facts['env']['HOME'] }}/.claude/plugins/custom-marketplace/plugins/{{ item.name }}"
-    state: directory
-    mode: 0755
-  loop: "{{ claude_code_custom_lsp_plugins }}"
-
+# 親ディレクトリ（plugins/、plugins/<name>/）も合わせて作られる
 - name: create .claude-plugin subdirectory for custom LSP plugins
   ansible.builtin.file:
     path: "{{ ansible_facts['env']['HOME'] }}/.claude/plugins/custom-marketplace/plugins/{{ item.name }}/.claude-plugin"

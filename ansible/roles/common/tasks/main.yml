@@ -44,13 +44,10 @@
 
     - name: apt install
       ansible.builtin.apt:
-        pkg: "{{ item }}"
+        pkg: "{{ common_pkg + common_apt_pkg }}"
         update_cache: yes
         force: yes
       become: yes
-      with_items:
-        - "{{ common_pkg }}"
-        - "{{ common_apt_pkg }}"
 
     - name: apt upgrade
       ansible.builtin.apt:
@@ -67,12 +64,13 @@
         force: yes
       become: yes
 
-    - name:
+    - name: install win32yank
       ansible.builtin.unarchive:
         src: "https://github.com/equalsraf/win32yank/releases/download/v0.0.4/win32yank-x64.zip"
         dest: "~/bin"
         mode: "0755"
         remote_src: True
+        creates: "~/bin/win32yank.exe"
 
     - name: update wsl.conf
       ansible.builtin.template:
@@ -87,48 +85,31 @@
   block:
     - name: brew install
       community.general.homebrew:
-        name: "{{ item }}"
+        name: "{{ common_pkg + common_brew_pkg }}"
         state: latest
         update_homebrew: yes
-      with_items:
-        - "{{ common_pkg }}"
-        - "{{ common_brew_pkg }}"
 
     - name: brew linked pkg-config
       community.general.homebrew:
         name: pkg-config
         state: linked
 
-    - name: install google-chrome
+    - name: install casks
       community.general.homebrew_cask:
-        name: "google-chrome"
-        state: present
-      ignore_errors: yes
-
-    - name: install ghostty
-      community.general.homebrew_cask:
-        name: "ghostty"
-        state: latest
+        name: "{{ item.name }}"
+        state: "{{ item.state | default('present') }}"
+        greedy: "{{ item.greedy | default(false) }}"
+      loop:
+        - name: google-chrome
         # ghostty は auto_updates cask のため、greedy がないと state: latest でも最新化されない
-        greedy: yes
-      ignore_errors: yes
-
-    - name: install slack
-      community.general.homebrew_cask:
-        name: "slack"
-        state: present
-      ignore_errors: yes
-
-    - name: install docker
-      community.general.homebrew_cask:
-        name: "docker"
-        state: present
-      ignore_errors: yes
-
-    - name: install gcloud
-      community.general.homebrew_cask:
-        name: "google-cloud-sdk"
-        state: present
+        - name: ghostty
+          state: latest
+          greedy: yes
+        - name: slack
+        - name: docker
+        - name: google-cloud-sdk
+      loop_control:
+        label: "{{ item.name }}"
       ignore_errors: yes
 
     - name: get bash path
@@ -188,17 +169,14 @@
     dest: "~/.docker/config.json"
     mode: "0600"
 
-- name: download git-completion.bash
+- name: download git completion scripts
   get_url:
-    url: https://raw.githubusercontent.com/git/git/master/contrib/completion/git-completion.bash
-    dest: ~/bin/git-completion.bash
+    url: "https://raw.githubusercontent.com/git/git/master/contrib/completion/{{ item }}"
+    dest: "~/bin/{{ item }}"
     mode: 0755
-
-- name: download git-prompt.sh
-  get_url:
-    url: https://raw.githubusercontent.com/git/git/master/contrib/completion/git-prompt.sh
-    dest: ~/bin/git-prompt.sh
-    mode: 0755
+  loop:
+    - git-completion.bash
+    - git-prompt.sh
 
 - name: download cloud-sql-proxy
   ansible.builtin.get_url:
@@ -218,12 +196,9 @@
 
 - name: Copy git hooks
   ansible.builtin.copy:
-    src: "git-hooks/{{ item }}"
-    dest: "{{ ansible_facts['env']['HOME'] }}/.config/git/hooks/{{ item }}"
+    src: git-hooks/
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/git/hooks/"
     mode: "0755"
-  loop:
-    - pre-commit
-    - pre-push
 
 - name: Set global git hooks path
   community.general.git_config:
