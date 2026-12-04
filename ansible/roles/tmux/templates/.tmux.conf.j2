@@ -48,6 +48,9 @@ set -g terminal-overrides 'xterm:colors=256'
 # スクロールできる行数を1万行にする
 set-option -g history-limit 10000
 
+# フォーカスの変化をアプリに伝える（Claude Code などで使う）
+set -g focus-events on
+
 # windowの名前をカレントディレクトリに変更する
 set -g automatic-rename on
 set -g automatic-rename-format '#{b:pane_current_path}'

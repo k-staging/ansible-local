@@ -176,6 +176,32 @@
           {
             "type": "command",
             "command": "CONFIG_REVIEW_INTERVAL_DAYS={{ claudecode_config_review_interval_days }} CONFIG_REVIEW_BUDGET_USD={{ claudecode_config_review_budget_usd }} CONFIG_REVIEW_REPO='{{ claudecode_config_review_git_dir.stdout | default('') | dirname }}' CONFIG_REVIEW_MODEL='{{ claude_code_model }}' {{ ansible_facts['env']['HOME'] }}/.claude/hooks/config-review.sh"
+          },
+          {
+            "type": "command",
+            "command": "{{ ansible_facts['env']['HOME'] }}/.claude/hooks/prune-merged-worktrees.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{ ansible_facts['env']['HOME'] }}/.claude/hooks/bash-command-guard.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{ ansible_facts['env']['HOME'] }}/.claude/hooks/shellcheck-on-edit.sh"
           }
         ]
       }

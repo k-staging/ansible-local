@@ -1,0 +1,5 @@
+---
+# ansible-lint の設定（scripts/ansible-lint.sh から使う）
+skip_list:
+  # タスク名は小文字で始める規約のため、大文字始まりを求めるルールは使わない
+  - name[casing]
