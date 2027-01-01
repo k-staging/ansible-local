@@ -83,6 +83,11 @@
 
 - name: setup MacOSX
   block:
+    - name: brew tap
+      community.general.homebrew_tap:
+        name: hashicorp/tap
+        trust: true
+
     - name: brew install
       community.general.homebrew:
         name: "{{ common_pkg + common_brew_pkg }}"
@@ -151,23 +156,38 @@
   with_items:
     - "{{ config_files }}"
 
+- name: create private directories
+  ansible.builtin.file:
+    path: "~/{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - .ssh
+    - .docker
+
 - name: copy ssh config files
   ansible.builtin.copy:
     src: "config"
     dest: "~/.ssh/config"
     mode: 0644
 
-- name: create docker config directory
-  ansible.builtin.file:
-    path: "~/.docker"
-    state: directory
-    mode: "0700"
-
 - name: copy docker config.json
   ansible.builtin.template:
     src: docker_config.json.j2
     dest: "~/.docker/config.json"
     mode: "0600"
+
+- name: create uv config directory
+  ansible.builtin.file:
+    path: "~/.config/uv"
+    state: directory
+    mode: "0755"
+
+- name: copy uv config
+  ansible.builtin.copy:
+    src: uv.toml
+    dest: "~/.config/uv/uv.toml"
+    mode: "0644"
 
 - name: download git completion scripts
   get_url:

@@ -51,6 +51,10 @@ set-option -g history-limit 10000
 # フォーカスの変化をアプリに伝える（Claude Code などで使う）
 set -g focus-events on
 
+# Shift+Enter などの修飾キーをアプリに伝える（Claude Code の Shift+Enter 改行で使う）
+set -s extended-keys on
+set -as terminal-features 'xterm*:extkeys'
+
 # windowの名前をカレントディレクトリに変更する
 set -g automatic-rename on
 set -g automatic-rename-format '#{b:pane_current_path}'
