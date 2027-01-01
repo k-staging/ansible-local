@@ -4,6 +4,7 @@
 
 # install.sh で使用（bootstrap 用）
 uv_version: "0.13.6"
+# ~/.config/uv/uv.toml の exclude-newer により、アップロードから 7 日経っていないバージョンを指定すると install.sh の uv pip install が失敗する
 pip_packages:
   - "pip==26.2.2"
   - "ansible==14.5.0"
@@ -17,6 +18,7 @@ pip_packages:
 # 言語ランタイム
 python3_version: "3.14.10"
 ruby_version: "4.0.7"
+# TODO: 同梱の npm が 11.10.0 以降になったら、~/.npmrc に min-release-age=7 を設定する（uv の exclude-newer と同じく公開直後のパッケージを避ける）
 node_version: "22.23.4"
 go_version: "1.27.3"
 

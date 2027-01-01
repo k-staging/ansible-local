@@ -1,0 +1,6 @@
+# 公開直後のパッケージにマルウェアが混入する攻撃は、数時間〜数日で見つかり削除されることが多いため、
+# アップロードから 7 日経っていないファイルは入れない（uv pip install / uv tool install / uvx / uv lock などが対象）
+# 急ぎで新しいバージョンを入れるときは、そのコマンドだけ --exclude-newer に未来の日時を渡して外す
+#   例: uv pip install <pkg> --exclude-newer 2099-01-01T00:00:00Z
+# 常に外したいパッケージは exclude-newer-package = { <pkg> = false } を追記する
+exclude-newer = "7 days"
